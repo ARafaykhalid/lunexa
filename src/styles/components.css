@@ -1,0 +1,43 @@
+/*
+ * Markup a component does not render itself and gives no class hook for. Each
+ * rule names the component that owns it.
+ */
+
+/* ui/toast: the item the primitive draws, addressed by its data attributes. */
+@layer components {
+  [data-toast] {
+    @apply relative flex flex-col gap-0.5 rounded-md border border-border bg-overlay p-3 pr-9
+      text-dense text-fg shadow-dialog;
+  }
+
+  [data-toast][data-state="open"] {
+    @apply animate-fade-in;
+  }
+
+  [data-toast][data-state="closed"] {
+    @apply pointer-events-none animate-fade-out;
+  }
+
+  /* Swipe progress, written by the primitive during the gesture. */
+  [data-toast][data-swiping] {
+    transform: translate(var(--toast-swipe-move-x, 0px), var(--toast-swipe-move-y, 0px));
+  }
+
+  [data-toast-title] {
+    @apply font-medium;
+  }
+
+  [data-toast-description] {
+    @apply text-fg-secondary;
+  }
+
+  [data-toast-action] {
+    @apply mt-1 self-start text-xs font-medium text-accent-text hover:underline;
+  }
+
+  /* The close button is always the last child. */
+  [data-toast] > button:last-child {
+    @apply absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-sm text-fg-muted
+      hover:bg-fg/6 hover:text-fg;
+  }
+}

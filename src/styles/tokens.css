@@ -1,0 +1,222 @@
+/*
+ * Lunexa design tokens.
+ *
+ * This file is the only place a colour exists as a value. Everything else —
+ * Tailwind utilities, Toloxia's `--tx-*` tokens, components — points here.
+ *
+ * Raw variables switch with the theme class on <html>; `@theme inline` turns
+ * them into utilities (`bg-surface`, `text-fg-secondary`, …) that resolve at
+ * use time, so components carry one set of classes for both themes.
+ *
+ * `src/styles/palette.test.ts` checks the contrast of these pairs in both
+ * themes. Change a value here and run the test.
+ */
+
+:root {
+  color-scheme: dark;
+  --icon-plate: oklch(97% .002 260);
+  --lift: 0 14px 40px -18px oklch(8% .01 260 / .28);
+  --rim: color-mix(in oklch,var(--fg) 8%,transparent);
+  --tray: color-mix(in oklch,var(--fg) 6%,transparent);
+
+  /* Surfaces: canvas, panel, raised (rows, inputs, cards), top layer (menus, dialogs). */
+  --bg: oklch(15.5% 0.004 260);
+  --surface: oklch(18.5% 0.004 260);
+  --surface-raised: oklch(21.5% 0.005 260);
+  --overlay: oklch(20.5% 0.005 260);
+
+  --diagram-grid: color-mix(in oklch, var(--fg-muted) 27%, transparent);
+  --diagram-edge: var(--fg-muted);
+  --diagram-group: color-mix(in oklch, var(--surface) 90%, var(--accent));
+  --diagram-endpoint: color-mix(in oklch, var(--surface) 88%, var(--accent));
+
+  /* Borders: quiet dividers, default edges, emphasised control edges. */
+  --border-subtle: oklch(25.5% 0.005 260);
+  --border: oklch(29.5% 0.006 260);
+  --border-emphasis: oklch(49% 0.008 260);
+
+  /* Text: primary, secondary, muted (placeholders, disabled). */
+  --fg: oklch(94.5% 0.003 260);
+  --fg-secondary: oklch(73.5% 0.006 260);
+  --fg-muted: oklch(69% 0.008 260);
+
+  /* One accent: active navigation, the primary button, focus, selection. */
+  --accent: oklch(74% 0.16 46);
+  --accent-text: oklch(78% 0.14 46);
+  --accent-hover: oklch(80% 0.13 46);
+  --accent-fg: oklch(16% 0.015 40);
+
+  /* Meaning. Used as text and as tints; never as decoration. */
+  --danger: oklch(68% 0.17 25);
+  --warning: oklch(80% 0.15 80);
+  --success: oklch(76% 0.14 160);
+  --info: oklch(74% 0.1 235);
+  --severity-high: oklch(74% 0.15 50);
+
+  --shadow-popover: 0 8px 24px -8px oklch(0% 0 0 / 0.55), 0 0 0 1px var(--border);
+  --shadow-dialog: 0 24px 64px -16px oklch(0% 0 0 / 0.65), 0 0 0 1px var(--border);
+}
+
+.light {
+  color-scheme: light;
+  --lift: 0 14px 40px -18px oklch(30% .02 260 / .14);
+
+  --bg: oklch(97.5% 0.003 260);
+  --surface: oklch(99.6% 0.001 260);
+  --surface-raised: oklch(97% 0.002 260);
+  --overlay: oklch(99.6% 0.001 260);
+
+  --border-subtle: oklch(92.5% 0.003 260);
+  --border: oklch(89% 0.004 260);
+  --border-emphasis: oklch(63% 0.006 260);
+
+  --fg: oklch(22% 0.006 260);
+  --fg-secondary: oklch(45% 0.008 260);
+  --fg-muted: oklch(51% 0.008 260);
+
+  --accent: oklch(49% 0.16 40);
+  --accent-text: oklch(46% 0.15 40);
+  --accent-hover: oklch(43% 0.14 40);
+  --accent-fg: oklch(98.5% 0.002 264);
+
+  --danger: oklch(52% 0.2 25);
+  /* Dark enough to stay 4.5:1 on their own tints, which badges and callouts use. */
+  --warning: oklch(49.5% 0.14 70);
+  --success: oklch(47% 0.13 160);
+  --info: oklch(48% 0.12 235);
+  --severity-high: oklch(55% 0.17 48);
+
+  --shadow-popover: 0 8px 24px -8px oklch(20% 0.005 285 / 0.22), 0 0 0 1px var(--border);
+  --shadow-dialog: 0 24px 64px -16px oklch(20% 0.005 285 / 0.28), 0 0 0 1px var(--border);
+}
+
+/* Tailwind utilities generated from the raw variables. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-overlay: var(--overlay);
+  --color-border-subtle: var(--border-subtle);
+  --color-border: var(--border);
+  --color-border-emphasis: var(--border-emphasis);
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-subtle: color-mix(in oklch, var(--accent) 13%, transparent);
+  --color-danger: var(--danger);
+  --color-danger-subtle: color-mix(in oklch, var(--danger) 13%, transparent);
+  --color-warning: var(--warning);
+  --color-warning-subtle: color-mix(in oklch, var(--warning) 14%, transparent);
+  --color-success: var(--success);
+  --color-success-subtle: color-mix(in oklch, var(--success) 13%, transparent);
+  --color-info: var(--info);
+  --color-info-subtle: color-mix(in oklch, var(--info) 13%, transparent);
+  --color-severity-critical: var(--danger);
+  --color-severity-high: var(--severity-high);
+  --color-severity-medium: var(--warning);
+  --color-severity-low: var(--info);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas,
+    monospace;
+
+  /* Type scale: 11 and 13 px sit between Tailwind's defaults for dense data UI. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
+  --text-dense: 0.8125rem;
+  --text-dense--line-height: 1.25rem;
+
+  --shadow-popover: var(--shadow-popover);
+  --shadow-dialog: var(--shadow-dialog);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /*
+   * Overlay motion. The primitives keep a closing overlay mounted until its
+   * CSS animation ends, so enter and exit are declared here and driven by
+   * `data-state`; GSAP handles motion that code initiates.
+   */
+  --animate-overlay-in: overlay-in 160ms var(--ease-out-quart) both;
+  --animate-overlay-out: overlay-out 120ms ease-in both;
+  --animate-fade-in: fade-in 160ms ease-out both;
+  --animate-fade-out: fade-out 120ms ease-in both;
+  --animate-slide-in: slide-in 200ms var(--ease-out-quart) both;
+  --animate-slide-out: slide-out 140ms ease-in both;
+
+  @keyframes overlay-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes overlay-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(2px) scale(0.99);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* `--slide-from` is the closed position, set per edge. */
+  @keyframes slide-in {
+    from {
+      transform: translate(var(--slide-from, 0));
+    }
+    to {
+      transform: translate(0);
+    }
+  }
+
+  @keyframes slide-out {
+    from {
+      transform: translate(0);
+    }
+    to {
+      transform: translate(var(--slide-from, 0));
+    }
+  }
+}
+
+:root {
+  --code-keyword: oklch(79% .14 40);
+  --code-string: oklch(82% .12 165);
+  --code-number: oklch(83% .11 245);
+  --code-function: oklch(80% .12 305);
+}
+.light {
+  --code-keyword: oklch(46% .16 35);
+  --code-string: oklch(42% .1 165);
+  --code-number: oklch(44% .14 245);
+  --code-function: oklch(46% .16 305);
+}

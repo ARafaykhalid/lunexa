@@ -1,0 +1,10 @@
+/*
+ * Tailwind's own layer order applies: theme, base, components, utilities.
+ * Component recipes live in `src/components/ui` as utility classes, so a
+ * caller's `className` always wins over a recipe. `components.css` is only for
+ * markup a component does not render itself and cannot reach with a class.
+ */
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/base.css";
+@import "../styles/components.css";
