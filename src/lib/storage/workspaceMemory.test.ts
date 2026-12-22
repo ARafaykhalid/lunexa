@@ -1,0 +1,44 @@
+import { expect, it } from "vitest";
+import { createWorkspaceMemory } from "./workspaceMemory";
+it("keeps repositories and artifacts isolated per transient workspace", async () => {
+  const first = createWorkspaceMemory();
+  const second = createWorkspaceMemory();
+  await first.put("repos", "123", { source: "private" });
+  await first.put("repos/123/documents", "doc", { text: "draft" });
+  expect(await second.get("repos", "123")).toBeNull();
+  expect(await first.list("repos")).toEqual(["123"]);
+  expect(await first.list("repos/123/documents")).toEqual(["doc"]);
+  await first.delete("repos", "123");
+  expect(await first.get("repos", "123")).toBeNull();
+  await expect(first.put("../bad", "x", "no")).rejects.toThrow();
+});
+it("atomically replaces a repository and removes artifacts absent from its browser bundle", async () => {
+  const store = createWorkspaceMemory();
+  const date = "2026-12-19T00:00:00.000Z";
+  const repo = { id: "123", fullName: "owner/repo", description: null, defaultBranch: "main", isPrivate: false, language: null, importedAt: date, partial: false, warnings: [], files: [] };
+  const conversation = { kind: "conversation" as const, value: { id: "de1d5c4a-bd20-4cae-9f96-502d65428c41", repoId: "123", title: "Saved", createdAt: date, updatedAt: date, snapshotAt: date, turns: [] } };
+  await store.put("repos", "123", { old: true });
+  await store.put("repos/123/documents", "obsolete", { old: true });
+  await store.put("repos/456/documents", "safe", { keep: true });
+  await expect(store.replaceRepository(repo, [conversation, conversation])).rejects.toThrow("Duplicate artifact");
+  expect(await store.get("repos", "123")).toEqual({ old: true });
+  expect(await store.get("repos/123/documents", "obsolete")).toEqual({ old: true });
+  await store.replaceRepository(repo, [conversation]);
+  expect(await store.get("repos", "123")).toEqual(repo);
+  expect(await store.get("repos/123/conversations", conversation.value.id)).toEqual(conversation.value);
+  expect(await store.get("repos/123/documents", "obsolete")).toBeNull();
+  expect(await store.get("repos/456/documents", "safe")).toEqual({ keep: true });
+});
+it("enforces a workspace byte limit without losing previous state and frees space on delete", async () => {
+  const store = createWorkspaceMemory(512);
+  await store.put("repos", "123", { previous: true });
+  await expect(store.put("repos", "123", { content: "x".repeat(1024) })).rejects.toThrow("WORKSPACE_CAPACITY");
+  expect(await store.get("repos", "123")).toEqual({ previous: true });
+  const repo = { id: "123", fullName: "owner/repo", description: "x".repeat(1024), defaultBranch: "main", isPrivate: false, language: null, importedAt: "2026-12-19T00:00:00.000Z", partial: false, warnings: [], files: [] };
+  await expect(store.replaceRepository(repo, [])).rejects.toThrow("WORKSPACE_CAPACITY");
+  expect(await store.get("repos", "123")).toEqual({ previous: true });
+  await store.put("repos", "456", { data: "x".repeat(430) });
+  await expect(store.put("repos", "789", { data: "x".repeat(100) })).rejects.toThrow("WORKSPACE_CAPACITY");
+  await store.delete("repos", "456");
+  await expect(store.put("repos", "789", { data: "x".repeat(100) })).resolves.toBeUndefined();
+});

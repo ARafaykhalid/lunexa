@@ -1,0 +1,40 @@
+import { afterEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ status: vi.fn(), save: vi.fn(), remove: vi.fn(), token: vi.fn(), metadata: vi.fn() }));
+vi.mock("@/lib/github/token", () => ({ tokenStatus: mocks.status, saveGitHubToken: mocks.save, deleteGitHubToken: mocks.remove, getGitHubToken: mocks.token }));
+vi.mock("@/lib/github/client", () => ({ getGitHubMetadata: mocks.metadata, GitHubError: class extends Error {} }));
+import { GET as tokenGet, PUT as tokenPut, DELETE as tokenDelete } from "./token/route";
+import { POST as lookup } from "./lookup/route";
+import { GET as oauthStart } from "./auth/route";
+const request = (url: string, method: string, owner = false) => new Request(`http://localhost${url}`, { method, headers: owner ? { "X-Lunexa-Owner": "42" } : {}, ...(method === "PUT" || method === "POST" ? { body: JSON.stringify({ token: "secret-not-real", repository: "owner/repo" }) } : {}) });
+afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
+it.each([{ enabled: true, owner: false }, { enabled: false, owner: true }])("refuses shared GitHub settings and lookup in browser workspace mode: $enabled/$owner", async ({ enabled, owner }) => {
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", enabled ? "1" : "");
+  expect((await tokenGet(request("/api/github/token", "GET", owner))).status).toBe(503);
+  expect((await tokenPut(request("/api/github/token", "PUT", owner))).status).toBe(503);
+  expect((await tokenDelete(request("/api/github/token", "DELETE", owner))).status).toBe(503);
+  expect((await lookup(request("/api/github/lookup", "POST", owner))).status).toBe(503);
+  expect((await oauthStart(request("/api/github/auth", "GET", owner))).status).toBe(503);
+  expect(mocks.status).not.toHaveBeenCalled();
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(mocks.remove).not.toHaveBeenCalled();
+  expect(mocks.token).not.toHaveBeenCalled();
+  expect(mocks.metadata).not.toHaveBeenCalled();
+});
+it("retains legacy settings when browser mode is disabled and no browser owner is supplied", async () => {
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "");
+  mocks.status.mockResolvedValue({ configured: false });
+  const response = await tokenGet(request("/api/github/token", "GET"));
+  expect(response.status).toBe(200);
+  expect(mocks.status).toHaveBeenCalledOnce();
+});
+it("blocks the shared credential endpoints in unconfigured production", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "");
+  expect((await tokenGet(request("/api/github/token", "GET"))).status).toBe(503);
+  expect((await tokenPut(request("/api/github/token", "PUT"))).status).toBe(503);
+  expect((await tokenDelete(request("/api/github/token", "DELETE"))).status).toBe(503);
+  expect((await lookup(request("/api/github/lookup", "POST"))).status).toBe(503);
+  expect((await oauthStart(request("/api/github/auth", "GET"))).status).toBe(503);
+  expect(mocks.status).not.toHaveBeenCalled();
+  expect(mocks.token).not.toHaveBeenCalled();
+});

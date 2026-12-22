@@ -1,0 +1,67 @@
+import { afterEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ get: vi.fn(), token: vi.fn(), branches: vi.fn(), credential: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "a".repeat(43) }) }) }));
+vi.mock("@/lib/auth/session", () => ({ sessionCookie: "lunexa-session" }));
+vi.mock("@/lib/github/sessionToken", () => ({ sessionGitHubCredential: mocks.credential }));
+vi.mock("@/lib/storage", () => ({ storage: { get: vi.fn() } }));
+vi.mock("@/lib/storage/workspaceStorage", () => ({ workspaceId: async () => `42:${"a".repeat(43)}`, workspaceStore: () => ({ get: mocks.get }) }));
+vi.mock("@/lib/github/token", () => ({ getGitHubToken: mocks.token }));
+vi.mock("@/lib/github/branches", () => ({ fetchGitHubBranches: mocks.branches }));
+import { GET } from "./route";
+const repo = { id: "123", fullName: "owner/repo", description: null, defaultBranch: "main", isPrivate: false, language: null, importedAt: "2026-12-19T00:00:00.000Z", partial: false, warnings: [], files: [] };
+const request = () => new Request("http://localhost", { headers: { "X-Lunexa-Owner": "42" } });
+afterEach(() => { vi.unstubAllEnvs(); mocks.get.mockReset(); mocks.token.mockReset(); mocks.branches.mockReset(); mocks.credential.mockReset(); });
+it("never sends the shared GitHub token in browser mode", async () => {
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "1"); vi.stubEnv("LUNEXA_SINGLE_INSTANCE", "1");
+  vi.stubEnv("LUNEXA_ACCOUNT_EXPERIMENTAL", "1");
+  mocks.get.mockResolvedValue(repo);
+  mocks.branches.mockResolvedValue({ branches: ["main"], partial: false });
+  const response = await GET(request(), { params: Promise.resolve({ id: "123" }) });
+  expect(response.status).toBe(200);
+  await response.json();
+  expect(mocks.token).not.toHaveBeenCalled();
+  expect(mocks.branches).toHaveBeenCalledWith("owner", "repo", expect.objectContaining({ token: undefined }));
+});
+it("refuses private branch access without explicit opt-in", async () => {
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "1"); vi.stubEnv("LUNEXA_SINGLE_INSTANCE", "1");
+  vi.stubEnv("LUNEXA_ACCOUNT_EXPERIMENTAL", "1");
+  mocks.get.mockResolvedValue({ ...repo, isPrivate: true });
+  const response = await GET(request(), { params: Promise.resolve({ id: "123" }) });
+  expect(response.status).toBe(403);
+  await response.json();
+  expect(mocks.token).not.toHaveBeenCalled();
+  expect(mocks.branches).not.toHaveBeenCalled();
+});
+it("uses only the current session credential for explicitly authorized private branches", async () => {
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "1"); vi.stubEnv("LUNEXA_SINGLE_INSTANCE", "1");
+  vi.stubEnv("LUNEXA_ACCOUNT_EXPERIMENTAL", "1");
+  mocks.get.mockResolvedValue({ ...repo, isPrivate: true });
+  const controller = new AbortController();
+  mocks.credential.mockResolvedValue({ token: "synthetic-token", signal: controller.signal });
+  mocks.branches.mockResolvedValue({ branches: ["main"], partial: false });
+  const req = new Request("http://localhost?privateAccess=1", { headers: { "X-Lunexa-Owner": "42" } });
+  expect((await GET(req, { params: Promise.resolve({ id: "123" }) })).status).toBe(200);
+  expect(mocks.credential).toHaveBeenCalledWith("a".repeat(43));
+  expect(mocks.branches).toHaveBeenCalledWith("owner", "repo", expect.objectContaining({ token: "synthetic-token" }));
+  expect(mocks.token).not.toHaveBeenCalled();
+});
+it("does not return private branches after the credential is revoked", async () => {
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "1"); vi.stubEnv("LUNEXA_SINGLE_INSTANCE", "1");
+  vi.stubEnv("LUNEXA_ACCOUNT_EXPERIMENTAL", "1");
+  mocks.get.mockResolvedValue({ ...repo, isPrivate: true });
+  const controller = new AbortController();
+  mocks.credential.mockResolvedValue({ token: "synthetic-token", signal: controller.signal });
+  mocks.branches.mockImplementation(async () => { controller.abort(); return { branches: ["main"], partial: false }; });
+  const req = new Request("http://localhost?privateAccess=1", { headers: { "X-Lunexa-Owner": "42" } });
+  expect((await GET(req, { params: Promise.resolve({ id: "123" }) })).status).toBe(502);
+});
+it("does not return private branches after remote session revocation", async () => {
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "1");
+  vi.stubEnv("LUNEXA_SINGLE_INSTANCE", "1");
+  vi.stubEnv("LUNEXA_ACCOUNT_EXPERIMENTAL", "1");
+  mocks.get.mockResolvedValue({ ...repo, isPrivate: true });
+  mocks.credential.mockResolvedValueOnce({ token: "synthetic-token", signal: new AbortController().signal }).mockResolvedValueOnce(undefined);
+  mocks.branches.mockResolvedValue({ branches: ["main"], partial: false });
+  const req = new Request("http://localhost?privateAccess=1", { headers: { "X-Lunexa-Owner": "42" } });
+  expect((await GET(req, { params: Promise.resolve({ id: "123" }) })).status).toBe(401);
+});
