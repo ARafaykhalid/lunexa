@@ -1,0 +1,26 @@
+import { afterEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ start: vi.fn(), get: vi.fn(), cancel: vi.fn(), remove: vi.fn(), storage: { get: vi.fn(), put: vi.fn(), list: vi.fn(), delete: vi.fn() } }));
+vi.mock("@/lib/storage", () => ({ storage: mocks.storage }));
+vi.mock("@/lib/indexing/jobs", () => ({ startImport: mocks.start, getJob: mocks.get, cancelJob: mocks.cancel, beginRepositoryRemoval: mocks.remove }));
+import { POST as importRepository } from "./repositories/route";
+import { DELETE as deleteRepository } from "./repositories/[id]/route";
+import { POST as reindex } from "./repositories/[id]/reindex/route";
+import { GET as getJob, DELETE as cancelJob } from "./indexing/[jobId]/route";
+const request = (method: string) => new Request("http://localhost/api", { method });
+afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
+it("blocks direct legacy import, removal and job endpoints in production before touching data", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "");
+  const repoParams = { params: Promise.resolve({ id: "123" }) };
+  const jobParams = { params: Promise.resolve({ jobId: "de1d5c4a-bd20-4cae-9f96-502d65428c41" }) };
+  expect((await importRepository(request("POST"))).status).toBe(503);
+  expect((await deleteRepository(request("DELETE"), repoParams)).status).toBe(503);
+  expect((await reindex(request("POST"), repoParams)).status).toBe(503);
+  expect((await getJob(request("GET"), jobParams)).status).toBe(503);
+  expect((await cancelJob(request("DELETE"), jobParams)).status).toBe(503);
+  expect(mocks.start).not.toHaveBeenCalled();
+  expect(mocks.get).not.toHaveBeenCalled();
+  expect(mocks.cancel).not.toHaveBeenCalled();
+  expect(mocks.remove).not.toHaveBeenCalled();
+  expect(mocks.storage.get).not.toHaveBeenCalled();
+});

@@ -1,0 +1,23 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ scope: vi.fn(), get: vi.fn(), job: vi.fn(), operation: vi.fn(), release: vi.fn() }));
+vi.mock("@/lib/storage/workspaceStorage", () => ({ workspaceId: mocks.scope, workspaceStore: () => ({ get: mocks.get }) }));
+vi.mock("@/lib/indexing/workspaceJobs", () => ({ getWorkspaceJob: mocks.job }));
+vi.mock("@/lib/storage/workspaceCoordination", () => ({ beginWorkspaceOperation: mocks.operation }));
+import { GET } from "./route";
+const id = "de1d5c4a-bd20-4cae-9f96-502d65428c41";
+const params = { params: Promise.resolve({ jobId: id }) };
+const repo = { id: "123", fullName: "owner/repo", description: null, defaultBranch: "main", isPrivate: false, language: null, importedAt: "2026-12-19T00:00:00.000Z", partial: false, warnings: [], files: [] };
+const request = (owner: string, token?: string) => new Request("http://localhost/api/workspace/import/job/snapshot", { headers: { "X-Lunexa-Owner": owner, ...(token ? { "X-Lunexa-Restore": token } : {}) } });
+beforeEach(() => { vi.stubEnv("LUNEXA_BROWSER_STORAGE_EXPERIMENTAL", "1"); vi.stubEnv("LUNEXA_SINGLE_INSTANCE", "1"); vi.stubEnv("LUNEXA_ACCOUNT_EXPERIMENTAL", "1"); mocks.scope.mockReset().mockResolvedValue(`42:${"a".repeat(43)}`); mocks.job.mockReset().mockReturnValue({ status: "completed", repositoryId: "123" }); mocks.get.mockReset().mockResolvedValue(repo); mocks.operation.mockReset().mockReturnValue(mocks.release); mocks.release.mockReset(); });
+afterEach(() => vi.unstubAllEnvs());
+it("requires the correct account and an active lease before exporting a snapshot", async () => {
+  expect((await GET(request("43", "token"), params)).status).toBe(409);
+  expect((await GET(request("42"), params)).status).toBe(409);
+  mocks.operation.mockReturnValueOnce(null);
+  expect((await GET(request("42", "wrong"), params)).status).toBe(409);
+  expect(mocks.get).not.toHaveBeenCalled();
+  const response = await GET(request("42", "valid"), params);
+  expect(await response.json()).toEqual({ repository: repo });
+  expect(mocks.operation).toHaveBeenCalledWith(`42:${"a".repeat(43)}`, "valid");
+  expect(mocks.release).toHaveBeenCalledOnce();
+});
