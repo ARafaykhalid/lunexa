@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">Lunexa</title>
+  <desc id="desc">A map of Express connects index.js to express.js, then to application.js, request.js and response.js.</desc>
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#38383c"/>
+    </pattern>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#88888f"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="300" rx="22" fill="#121214"/>
+  <rect x="440" y="20" width="740" height="260" fill="url(#dots)"/>
+  <g transform="translate(62 83) scale(2.55)" fill="#fafafa">
+    <path d="M14 1 27 8 14 15 1 8Z"/>
+    <path d="M1 14 4 12.4 14 17.8 24 12.4 27 14 14 21Z" fill="#a3a3aa"/>
+    <path d="M1 20 4 18.4 14 23.8 24 18.4 27 20 14 27Z" fill="#ff9658"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="149" y="144" fill="#fafafa" font-size="76" font-weight="bold" letter-spacing="-4">Lunexa</text>
+    <text x="64" y="205" fill="#c4c4cc" font-size="26">Find your way through code.</text>
+  </g>
+  <g fill="none" stroke="#88888f" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M606 150H676"/>
+    <path d="M858 150H880Q900 150 900 130V85Q900 65 920 65H941"/>
+    <path d="M858 150H941"/>
+    <path d="M858 150H880Q900 150 900 170V215Q900 235 920 235H941"/>
+  </g>
+  <g fill="#202023" stroke="#48484e" stroke-width="1.5">
+    <rect x="462" y="122" width="144" height="56" rx="12"/>
+    <rect x="680" y="122" width="178" height="56" rx="12" fill="#36241b" stroke="#ff9658"/>
+    <rect x="945" y="37" width="208" height="56" rx="12"/>
+    <rect x="945" y="122" width="208" height="56" rx="12"/>
+    <rect x="945" y="207" width="208" height="56" rx="12"/>
+  </g>
+  <g font-family="monospace" font-size="19" fill="#ededf0" text-anchor="middle">
+    <text x="534" y="157">index.js</text>
+    <text x="769" y="157" fill="#ffab76">express.js</text>
+    <text x="1049" y="72">application.js</text>
+    <text x="1049" y="157">request.js</text>
+    <text x="1049" y="242">response.js</text>
+  </g>
+</svg>
